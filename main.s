@@ -1,4 +1,5 @@
     global main
+    extern IsKeyDown
     extern InitWindow
     extern SetTargetFPS
     extern BeginDrawing
@@ -40,6 +41,7 @@ main:
     push rax ; Ball V_x
     push rax ; Ball V_y
     push rax ; GameState
+    sub rsp, 8
 
     mov rax, [rbp-16]
     xor rdx, rdx
@@ -104,9 +106,13 @@ update_ball:
     mov rdi, [rbp-72] ; x
     add [rbp-56], rdi
 
+    ; If the ball is past the players paddle, they lost, reset
+
+
     mov rax, rdi
     ret
 update_players:
+    push rbp
 
     mov rdi, [rbp-48]
     mov rsi, rdi
@@ -115,16 +121,43 @@ update_players:
     add rdx, [player_speed]
     sub rcx, [player_speed]
 
-
     cmp rdi, [rbp-64]
     cmovl rsi, rdx
     cmovg rsi, rcx
 
-    mov [rbp-48], rsi
+    mov [rbp-48], rsi ; Save new position to stack variable
+
+    push r12
+    push r13
+
+    mov rdi, [rbp-40]
+    mov rsi, rdi
+    mov r12, rdi
+    mov r13, rdi
+    add r12, [player_speed]
+    sub r13, [player_speed]
+
+    mov rdi, 87
+    call IsKeyDown
+    cmp al, 1
+    cmove rsi, r13
+
+    mov rdi, 83
+    call IsKeyDown
+    cmp al, 1
+    cmove rsi, r12
+
+    mov [rbp-40], rsi ; Save new position to stack variable
+    
+    pop r12
+    pop r13
+    pop rbp
 
     ret
 
 draw_bg:
+
+    push rbp
     
     ; For now we draw a litte white line.
     mov rax, [rbp-8]
@@ -141,32 +174,47 @@ draw_bg:
 
     call DrawLine
 
+    pop rbp
     ret
 
 draw_scores:
 
-    push rbp
-    mov rbp, rsp
-
+    sub rsp, 8
     mov rax, [rbp - 8]
     xor rdx, rdx
     mov rcx, 4
     div rcx
-    push rax
+    mov r12, rax
 
     mov rdi, score_string
     mov rsi, [rbp-24]
     call TextFormat
 
     mov rdi, rax
-    pop rsi
+    mov rsi, r12 
     mov rdx, 32
     mov rcx, 16
     mov r8, -1
     call DrawText
 
-    mov rsp, rbp
-    pop rbp
+    mov rax, r12
+    xor rdx, rdx
+    mov r12, 3
+    mul r12
+    mov r12, rax
+
+    mov rdi, score_string
+    mov rsi, [rbp-32]
+    call TextFormat
+
+    mov rdi, rax
+    mov rsi, r12 
+    mov rdx, 32
+    mov rcx, 16
+    mov r8, -1
+    call DrawText
+
+    add rsp, 8
     ret
 
 draw_players:
