@@ -1,0 +1,2 @@
+dprintf main.s:93,"%i\n",*(long*)($rbp-56)
+dprintf main.s:90,"%i\n",*(long*)($rsp)
